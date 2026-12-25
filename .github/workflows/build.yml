@@ -9,16 +9,15 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
       - name: Build APK
         run: |
           mkdir -p build/gen build/obj build/apk clean_app/src/main/assets clean_app/src/main/java/com/dailyfeed/alarm
           cp "$(find . -name "AndroidManifest.xml" | head -n 1)" clean_app/src/main/AndroidManifest.xml
           cp "$(find . -name "index.html" | head -n 1)" clean_app/src/main/assets/index.html
           cp "$(find . -name "MainActivity.java" | head -n 1)" clean_app/src/main/java/com/dailyfeed/alarm/MainActivity.java
-          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
-          PLATFORM=$(ls -d $ANDROID_HOME/platforms/* | tail -n 1)
+          ANDROID_SDK="/usr/local/lib/android/sdk"
+          BUILD_TOOLS=$(ls -d $ANDROID_SDK/build-tools/* | tail -n 1)
+          PLATFORM=$(ls -d $ANDROID_SDK/platforms/* | tail -n 1)
           $BUILD_TOOLS/aapt package -f -m -J build/gen -M clean_app/src/main/AndroidManifest.xml -A clean_app/src/main/assets -I "$PLATFORM/android.jar"
           javac -source 1.8 -target 1.8 -bootclasspath "$PLATFORM/android.jar" -d build/obj build/gen/com/dailyfeed/alarm/R.java clean_app/src/main/java/com/dailyfeed/alarm/MainActivity.java
           $BUILD_TOOLS/d8 --lib "$PLATFORM/android.jar" --output build/apk $(find build/obj -name "*.class")

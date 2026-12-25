@@ -13,8 +13,13 @@ jobs:
         run: |
           mkdir -p build/gen build/obj build/apk clean_app/src/main/assets clean_app/src/main/java/com/dailyfeed/alarm
           cp "$(find . -name "index.html" | head -n 1)" clean_app/src/main/assets/index.html
-          cp "$(find . -name "MainActivity.java" | head -n 1)" clean_app/src/main/java/com/dailyfeed/alarm/MainActivity.java
           python3 -c '
+          import glob
+          java_file = glob.glob("**/MainActivity.java", recursive=True)[0]
+          code = open(java_file).read().strip()
+          while code.count("{") < code.count("}"):
+              code = code[:-1].strip()
+          open("clean_app/src/main/java/com/dailyfeed/alarm/MainActivity.java", "w").write(code + "\n")
           ns = "http://schemas.android." + "com/apk/res/android"
           xml = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{ns}" package="com.dailyfeed.alarm">

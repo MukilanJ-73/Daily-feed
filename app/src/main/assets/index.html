@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Feed</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+:root{--bg:#F2F5F9;--ink:#14213D;--mute:#5B6B85;--line:#D9E0EA;--surf:#FFFFFF;--sig:#FFC83D;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1626;--ink:#EEF2F8;--mute:#9AA9C2;--line:#26334D;--surf:#16213A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1626;--ink:#EEF2F8;--mute:#9AA9C2;--line:#26334D;--surf:#16213A;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 'Noto Sans Tamil',system-ui,sans-serif;min-height:100vh}
+h1,h2,.big{font-family:'Baloo Thambi 2','Noto Sans Tamil',sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:480px;margin:0 auto;padding:20px 20px 120px}
+.hide{display:none!important}
+button,input{font:inherit;color:inherit}
+.btn{border:0;border-radius:14px;padding:14px 20px;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px;width:100%;cursor:pointer}
+.btn.alt{background:transparent;border:2px solid var(--ink);color:var(--ink)}
+input{width:100%;background:var(--surf);border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;font-size:17px}
+label{display:block;margin:18px 0 6px;color:var(--mute);font-size:14px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf);cursor:pointer;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hi{font-size:30px;font-weight:800}
+.clock{color:var(--mute);margin-top:4px}
+.lang{border:1.5px solid var(--line);background:var(--surf);border-radius:999px;padding:6px 14px;font-weight:600;cursor:pointer}
+.note{margin:18px 0 6px;padding:12px 14px;border-left:4px solid var(--sig);background:var(--surf);border-radius:0 10px 10px 0;color:var(--mute);font-size:14px}
+.row{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.chk{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--ink);background:transparent;flex:none;cursor:pointer;color:var(--bg);font-size:16px;line-height:1}
+.row.done .chk{background:var(--ink)}
+.row.done .nm{text-decoration:line-through;color:var(--mute)}
+.nm{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.tm{color:var(--mute);font-size:14px;white-space:nowrap}
+.del{border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;padding:4px 8px}
+.empty{padding:48px 0;text-align:center;color:var(--mute)}
+.empty .big{font-size:24px;color:var(--ink);margin-bottom:6px}
+.fab{position:fixed;left:0;right:0;bottom:0;padding:16px 20px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 35%)}
+.fab .btn{max-width:440px;display:block;margin:0 auto}
+.sheet{position:fixed;inset:0;background:rgba(10,15,30,.55);display:flex;align-items:flex-end;z-index:20}
+.sheet>div{background:var(--bg);width:100%;max-width:480px;margin:0 auto;border-radius:22px 22px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.ring{position:fixed;inset:0;z-index:50;background:var(--sig);color:#14213D;display:flex;flex-direction:column;justify-content:space-between;padding:calc(36px + env(safe-area-inset-top,0px)) 24px calc(28px + env(safe-area-inset-bottom,0px));animation:pulse 1.2s ease-in-out infinite}
+.ring .big{font-size:clamp(38px,12vw,64px);font-weight:800}
+.ring .btn{background:#14213D;color:#FFC83D}
+.ring .btn.alt{background:transparent;color:#14213D;border-color:#14213D}
+.ring .stack{display:grid;gap:12px}
+@keyframes pulse{50%{background:#FFD866}}
+</style>
+</head>
+<body>
+
+<main id="setup" class="wrap hide">
+  <h1 style="font-size:44px;font-weight:800;margin-top:40px" id="s_title"></h1>
+  <p id="s_sub" style="color:var(--mute);margin:10px 0 0"></p>
+  <label for="nameIn" id="s_name"></label>
+  <input id="nameIn" autocomplete="given-name" maxlength="30">
+  <label id="s_lang"></label>
+  <div class="seg" id="langSeg">
+    <button type="button" data-l="ta" aria-pressed="true">தமிழ்</button>
+    <button type="button" data-l="en" aria-pressed="false">English</button>
+  </div>
+  <div style="margin-top:28px"><button class="btn" id="startBtn"></button></div>
+</main>
+
+<main id="home" class="wrap hide">
+  <div class="top">
+    <div><h1 class="hi" id="hi"></h1><div class="clock" id="clock"></div></div>
+    <button class="lang" id="langBtn"></button>
+  </div>
+  <div class="note" id="note"></div>
+  <div id="list"></div>
+</main>
+
+<div class="fab hide" id="fab"><button class="btn" id="addBtn"></button></div>
+
+<div class="sheet hide" id="sheet" role="dialog" aria-modal="true">
+  <div>
+    <h2 style="font-size:24px" id="a_title"></h2>
+    <label for="taskIn" id="a_what"></label>
+    <input id="taskIn" maxlength="60">
+    <label for="timeIn" id="a_when"></label>
+    <input id="timeIn" type="time">
+    <div style="display:grid;gap:10px;margin-top:24px">
+      <button class="btn" id="saveBtn"></button>
+      <button class="btn alt" id="cancelBtn"></button>
+    </div>
+  </div>
+</div>
+
+<div class="ring hide" id="ring" role="alertdialog" aria-live="assertive">
+  <div id="r_sub" style="font-weight:600;font-size:18px"></div>
+  <div><div class="big" id="r_name"></div><div id="r_time" style="margin-top:10px;font-size:18px"></div></div>
+  <div class="stack">
+    <button class="btn" id="doneBtn"></button>
+    <button class="btn alt" id="snoozeBtn"></button>
+  </div>
+</div>
+
+<script>
+var KEY="daily_feed_v2";
+var TX={
+ta:{title:"Daily Feed",sub:"நேரம் வந்ததும் உங்க பேரைச் சொல்லி, வேலையை ஞாபகப்படுத்தும்.",name:"உங்க பேரு",lang:"மொழி",start:"ஆரம்பிக்கலாம்",hi:"வணக்கம், ",note:"அலாரம் சரியாக அடிக்க, ஆப் செட்டிங்ஸில் 'Display over other apps' மற்றும் 'Alarms & reminders' அனுமதியை ஆன் செய்யவும்.",add:"வேலை சேர்",a_title:"புது வேலை",a_what:"என்ன வேலை?",a_when:"எப்போ?",save:"சேமி",cancel:"வேண்டாம்",e1:"இன்னைக்கு வேலை எதுவுமில்ல",e2:"கீழே உள்ள பட்டனை தொட்டு சேருங்க.",sub_r:"இப்போ நேரம்",done:"முடிச்சுட்டேன்",snooze:"10 நிமிஷம் கழிச்சு",other:"English",at:"நேரம் ",nameReq:"பேரை எழுதுங்க",taskReq:"வேலை பேரை எழுதுங்க",timeReq:"நேரத்தைத் தேர்ந்தெடுங்க",del:"நீக்கு",say:function(n,t){return n+", "+t+". இப்போ நேரம்."},hello:function(n){return "வணக்கம் "+n+"!"},v:"ta-IN"},
+en:{title:"Daily Feed",sub:"Calls out your name when it’s time, so chores don’t slip away.",name:"Your name",lang:"Language",start:"Get started",hi:"Hi, ",note:"Enable 'Display over other apps' and 'Alarms & reminders' in App Settings for background alarms.",add:"Add task",a_title:"New task",a_what:"What needs doing?",a_when:"When?",save:"Save",cancel:"Cancel",e1:"Nothing planned today",e2:"Tap the button below to add a task.",sub_r:"Time for",done:"Done",snooze:"Snooze 10 min",other:"தமிழ்",at:"At ",nameReq:"Enter your name",taskReq:"Enter the task",timeReq:"Pick a time",del:"Delete",say:function(n,t){return n+", time for "+t+"."},hello:function(n){return "Hi "+n+"!"},v:"en-IN"}
+};
+var S=load();
+var ringing=null,beepTimer=null,speakTimer=null,actx=null,pickLang="ta";
+function $(i){return document.getElementById(i)}
+function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&o.tasks)return o}}catch(e){}return {name:"",lang:"ta",tasks:[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function T(){return TX[S.lang]}
+function fmt(ms){return new Date(ms).toLocaleTimeString(S.lang==="ta"?"ta-IN":"en-IN",{hour:"numeric",minute:"2-digit"})}
+
+function syncNativeAlarm(task, cancelOnly){
+  if(window.AndroidAlarm){
+    if(cancelOnly){
+      window.AndroidAlarm.cancelAlarm(task.id);
+    } else {
+      window.AndroidAlarm.setAlarm(task.id, task.at, T().say(S.name, task.name), task.name);
+    }
+  }
+}
+
+function paintStatic(){
+  var t=T();
+  document.documentElement.lang=S.lang;
+  $("hi").textContent=t.hi+S.name;
+  $("langBtn").textContent=t.other;
+  $("note").textContent=t.note;
+  $("addBtn").textContent=t.add;
+  $("a_title").textContent=t.a_title;$("a_what").textContent=t.a_what;$("a_when").textContent=t.a_when;
+  $("saveBtn").textContent=t.save;$("cancelBtn").textContent=t.cancel;
+  $("doneBtn").textContent=t.done;$("snoozeBtn").textContent=t.snooze;$("r_sub").textContent=t.sub_r;
+}
+function paintSetup(){
+  var t=TX[pickLang];
+  $("s_title").textContent=t.title;$("s_sub").textContent=t.sub;$("s_name").textContent=t.name;
+  $("s_lang").textContent=t.lang;$("startBtn").textContent=t.start;
+  var b=$("langSeg").children;for(var i=0;i<b.length;i++)b[i].setAttribute("aria-pressed",b[i].dataset.l===pickLang);
+}
+function paintList(){
+  var t=T(),el=$("list");
+  var ts=S.tasks.slice().sort(function(a,b){return (a.done-b.done)||(a.at-b.at)});
+  if(!ts.length){el.innerHTML='<div class="empty"><div class="big">'+t.e1+'</div>'+t.e2+'</div>';return}
+  el.innerHTML="";
+  ts.forEach(function(k){
+    var r=document.createElement("div");r.className="row"+(k.done?" done":"");
+    var c=document.createElement("button");c.className="chk";c.textContent=k.done?"✓":"";c.setAttribute("aria-label",t.done);
+    c.onclick=function(){k.done=!k.done;save();syncNativeAlarm(k, k.done);paintList()};
+    var n=document.createElement("div");n.className="nm";n.textContent=k.name;
+    var m=document.createElement("div");m.className="tm";m.textContent=fmt(k.at);
+    var d=document.createElement("button");d.className="del";d.textContent="×";d.setAttribute("aria-label",t.del);
+    d.onclick=function(){syncNativeAlarm(k, true);S.tasks=S.tasks.filter(function(x){return x.id!==k.id});save();paintList()};
+classList.remove("hide");$("taskIn").focus()};
+$("cancelBtn").onclick=function(){$("sheet").classList.add("hide")};
+$("saveBtn").onclick=function(){
+var t=T(),name=$("taskIn").value.trim(),tm=$("timeIn").value;
+if(!name){$("taskIn").placeholder=t.taskReq;$("taskIn").focus();return}
+if(!tm){$("timeIn").focus();return}
+var p=tm.split(":"),d=new Date();d.setHours(+p[0],+p[1],0,0);
+if(d.getTime()<Date.now()-30000)d.setDate(d.getDate()+1);
+var newTask={id:String(Date.now()),name:name,at:d.getTime(),done:false,fired:false};
+S.tasks.push(newTask);
+save();syncNativeAlarm(newTask, false);$("sheet").classList.add("hide");paintList();
+};
+if(S.name){paintStatic();paintList();show("home");tick()}
+else{paintSetup();show("setup")}

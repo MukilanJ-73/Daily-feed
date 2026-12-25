@@ -17,7 +17,24 @@ jobs:
           import glob
           java_file = glob.glob("**/MainActivity.java", recursive=True)[0]
           lines = open(java_file).readlines()[:103]
-          open("clean_app/src/main/java/com/dailyfeed/alarm/MainActivity.java", "w").writelines(lines)
+          code = "".join(lines)
+          old_tts = """tts = new TextToSpeech(this, status -> {
+                if (status == TextToSpeech.SUCCESS) {
+                    tts.setLanguage(new Locale("ta", "IN"));
+                    tts.speak(sayText, TextToSpeech.QUEUE_FLUSH, null, "ALARM_ID");
+                }
+            });"""
+          new_tts = """tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+                @Override
+                public void onInit(int status) {
+                    if (status == TextToSpeech.SUCCESS) {
+                        tts.setLanguage(new Locale("ta", "IN"));
+                        tts.speak(sayText, TextToSpeech.QUEUE_FLUSH, null, "ALARM_ID");
+                    }
+                }
+            });"""
+          code = code.replace(old_tts, new_tts)
+          open("clean_app/src/main/java/com/dailyfeed/alarm/MainActivity.java", "w").write(code)
           ns = "http://schemas.android." + "com/apk/res/android"
           xml = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{ns}" package="com.dailyfeed.alarm">
@@ -55,4 +72,3 @@ jobs:
         with:
           name: DailyFeed-APK
           path: DailyFeed.apk
-

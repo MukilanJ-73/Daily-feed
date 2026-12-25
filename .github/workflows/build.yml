@@ -18,10 +18,10 @@ jobs:
           ANDROID_SDK="/usr/local/lib/android/sdk"
           BUILD_TOOLS=$(ls -d $ANDROID_SDK/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $ANDROID_SDK/platforms/* | tail -n 1)
-          $BUILD_TOOLS/aapt package -f -m -J build/gen -M clean_app/src/main/AndroidManifest.xml -A clean_app/src/main/assets -I "$PLATFORM/android.jar"
-          javac -source 1.8 -target 1.8 -bootclasspath "$PLATFORM/android.jar" -d build/obj build/gen/com/dailyfeed/alarm/R.java clean_app/src/main/java/com/dailyfeed/alarm/MainActivity.java
+          $BUILD_TOOLS/aapt2 link -o build/unsigned.apk --manifest clean_app/src/main/AndroidManifest.xml -A clean_app/src/main/assets -I "$PLATFORM/android.jar" --min-sdk-version 26 --target-sdk-version 33 --version-code 1 --version-name "1.0" --java build/gen
+          javac -source 1.8 -target 1.8 -bootclasspath "$PLATFORM/android.jar" -d build/obj $(find build/gen clean_app/src/main/java -name "*.java")
           $BUILD_TOOLS/d8 --lib "$PLATFORM/android.jar" --output build/apk $(find build/obj -name "*.class")
-          $BUILD_TOOLS/aapt package -f -M clean_app/src/main/AndroidManifest.xml -A clean_app/src/main/assets -I "$PLATFORM/android.jar" -F build/unsigned.apk build/apk
+          cd build/apk && zip -u ../unsigned.apk classes.dex && cd ../..
           $BUILD_TOOLS/zipalign -f 4 build/unsigned.apk build/aligned.apk
           keytool -genkeypair -validity 10000 -dname "CN=DailyFeed" -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048
           $BUILD_TOOLS/apksigner sign --ks debug.keystore --ks-pass pass:android --out DailyFeed.apk build/aligned.apk

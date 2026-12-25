@@ -1,0 +1,30 @@
+name: Build Daily Feed APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Build APK
+        run: |
+          mkdir -p build/gen build/obj build/apk
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
+          PLATFORM=$(ls -d $ANDROID_HOME/platforms/* | tail -n 1)
+          SRC_DIR=$(find . -maxdepth 2 -name "app" -type d | head -n 1)
+          $BUILD_TOOLS/aapt package -f -m -J build/gen -M "$SRC_DIR/src/main/AndroidManifest.xml" -A "$SRC_DIR/src/main/assets" -I "$PLATFORM/android.jar"
+          javac -source 1.8 -target 1.8 -bootclasspath "$PLATFORM/android.jar" -d build/obj $(find build/gen "$SRC_DIR/src/main/java" -name "*.java")
+          $BUILD_TOOLS/d8 --lib "$PLATFORM/android.jar" --output build/apk $(find build/obj -name "*.class")
+          $BUILD_TOOLS/aapt package -f -M "$SRC_DIR/src/main/AndroidManifest.xml" -A "$SRC_DIR/src/main/assets" -I "$PLATFORM/android.jar" -F build/unsigned.apk build/apk
+          $BUILD_TOOLS/zipalign -f 4 build/unsigned.apk build/aligned.apk
+          keytool -genkeypair -validity 10000 -dname "CN=DailyFeed" -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048
+          $BUILD_TOOLS/apksigner sign --ks debug.keystore --ks-pass pass:android --out DailyFeed.apk build/aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DailyFeed-APK
+          path: DailyFeed.apk

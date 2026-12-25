@@ -12,9 +12,41 @@ jobs:
       - name: Build APK
         run: |
           mkdir -p build/gen build/obj build/apk clean_app/src/main/assets clean_app/src/main/java/com/dailyfeed/alarm
-          cp "$(find . -name "AndroidManifest.xml" | head -n 1)" clean_app/src/main/AndroidManifest.xml
           cp "$(find . -name "index.html" | head -n 1)" clean_app/src/main/assets/index.html
           cp "$(find . -name "MainActivity.java" | head -n 1)" clean_app/src/main/java/com/dailyfeed/alarm/MainActivity.java
+          cat << 'EOF' > clean_app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com"
+              package="com.dailyfeed.alarm">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <application
+                  android:allowBackup="true"
+                  android:label="Daily Feed"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:showWhenLocked="true"
+                      android:turnScreenOn="true"
+                      android:launchMode="singleTop">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <receiver
+                      android:name=".AlarmReceiver"
+                      android:exported="false" />
+              </application>
+          </manifest>
+          EOF
           ANDROID_SDK="/usr/local/lib/android/sdk"
           BUILD_TOOLS=$(ls -d $ANDROID_SDK/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $ANDROID_SDK/platforms/* | tail -n 1)
